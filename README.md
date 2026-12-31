@@ -11,6 +11,7 @@
 | `cloud-code/` | 个人网站的 Back4app 云函数：注册验证码、文案收藏、注册用户列表 |
 | `parse-proxy/` | Railway 转发服务：把网站请求转发到 Back4app（因为手机直连 parseapi.back4app.com 打不开） |
 | `qq-relay/` | QQ 30 秒巡查中继：NapCat → 这里 → 巡查脚本轮询状态 |
+| `qq-patrol/` | QQ 私聊巡查 (GitHub Actions 版)：每 5 分钟查川的新私聊，先回一句“收到啦”顶住并记进 `state.json` 排队，等小小瑶的巡查正式回；工作流在 `.github/workflows/qq-patrol.yml` |
 | `servers.md` | 全部服务器清单：服务、地区、套餐、有效期、部署方式 |
 | `website/` | 个人网站前端在另一个仓库：[chuan-homepage](https://github.com/cliu20941-debug/chuan-homepage) |
 
