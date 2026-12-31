@@ -1,0 +1,48 @@
+name: QQ 私聊巡查
+
+# 每 5 分钟查一次川 (QQ 2261363523) 有没有给 QQ 小号发新私聊, 有就先回一句
+# "收到啦"顶住, 并把消息记进 qq-patrol/state.json 排队, 等小小瑶的巡查正式回.
+# GitHub 定时最短就是 5 分钟 (1 分钟做不到, 见 qq-patrol/README.md).
+# 另有 workflow_dispatch (手动跑) 和 repository_dispatch (二期 qq-relay 事件触发).
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [qq-private-message]
+
+permissions:
+  contents: write
+
+# 串行跑, 防止两轮同时改 state.json 互相覆盖.
+concurrency:
+  group: qq-patrol
+  cancel-in-progress: false
+
+jobs:
+  patrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 巡查一轮
+        env:
+          NAPCAT_TOKEN: ${{ secrets.NAPCAT_WEBUI_TOKEN }}
+          NAPCAT_WEBUI_URL: ${{ vars.NAPCAT_WEBUI_URL }}
+        run: python3 qq-patrol/patrol.py --mode run
+      - name: 回写 state.json
+        run: |
+          git config user.name "qq-patrol-bot"
+          git config user.email "qq-patrol-bot@users.noreply.github.com"
+          git add qq-patrol/state.json
+          if git diff --cached --quiet; then
+            echo "state 无变化, 不提交"
+          else
+            git commit -m "qq-patrol: 更新巡查状态"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break || sleep 5
+            done
+          fi
